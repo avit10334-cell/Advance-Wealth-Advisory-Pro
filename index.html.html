@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Wealth & Advisory Tool</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* --- CORE STYLES --- */
+        body { font-family: 'Segoe UI', Roboto, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; color: #102a43; }
+        .container { max-width: 1100px; margin: 0 auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
+        
+        h1 { color: #014d4e; margin-top: 0; text-align: center; }
+        
+        /* --- ACCORDION STYLES (NEW) --- */
+        .section-box { border: 1px solid #d9e2ec; border-radius: 10px; margin-bottom: 15px; background: #fff; overflow: hidden; }
+        
+        .section-header { 
+            font-size: 18px; 
+            font-weight: 700; 
+            color: white; 
+            background-color: #014d4e;
+            padding: 15px 25px; 
+            cursor: pointer; 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+        .section-header:hover { background-color: #013c3d; }
+        
+        .accordion-content { 
+            padding: 25px; 
+            display: none; /* Controlled by JavaScript */
+            border-top: 1px solid #d9e2ec;
+        }
+        .section-header .icon { 
+            font-size: 20px; 
+            transition: transform 0.3s ease-in-out; 
+            margin-left: 10px;
+        }
+        .section-box.active .section-header .icon { transform: rotate(90deg); }
+
+
+        /* INPUT LAYOUT */
+        .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+        .input-group label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 13px; color: #334e68; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #bcccdc; border-radius: 6px; font-size: 15px; }
+        .contact-grid { grid-template-columns: repeat(3, 1fr); }
+
+        /* JARGON EXPLANATION STYLES */
+        .jargon-note { font-size: 11px; color: #555; margin-top: 4px; padding: 5px; border-left: 3px solid #2cb1bc; background-color: #f7fcfd; }
+        
+        /* RISK PROFILER SPECIFIC STYLES */
+        .risk-question { margin-bottom: 15px; padding: 10px; border: 1px solid #f0f4f8; border-radius: 5px; }
+        .risk-question > label { font-size: 14px; font-weight: 700; color: #102a43; display: block; margin-bottom: 8px; }
+        .risk-options { display: flex; flex-direction: column; gap: 8px; }
+        .risk-options label { font-weight: normal; font-size: 13px; display: flex; align-items: center; cursor: pointer; }
+        .risk-options input[type="radio"] { width: auto; margin-right: 8px; }
+
+        /* BUTTONS */
+        .btn-generate { width: 100%; background: #014d4e; color: white; padding: 18px; font-size: 18px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; margin-top: 25px; }
+        .btn-generate:hover { background: #013c3d; transform: translateY(-2px); }
+
+        /* Dedicated Action Buttons */
+        .btn-action { padding: 15px; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 20px; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+        .btn-whatsapp { background: #25D366; color: white; }
+        .btn-whatsapp:hover { background: #128C7E; }
+        .btn-email { background: #E84947; color: white; }
+        .btn-email:hover { background: #C73B39; }
+        .action-buttons-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        /* RESULTS & GRAPHS */
+        #resultSection { display: none; margin-top: 40px; border-top: 1px solid #bcccdc; padding-top: 30px; }
+        .dashboard-header { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 30px; flex-wrap: wrap;}
+        .metric-card { flex: 1; background: #f0f4f8; padding: 20px; border-radius: 8px; text-align: center; border-top: 4px solid #014d4e; min-width: 200px; }
+        .metric-val { font-size: 24px; font-weight: bold; color: #d32f2f; display: block; }
+        .metric-lbl { font-size: 12px; color: #627d98; text-transform: uppercase; font-weight: bold; }
+
+        /* GOAL ATTAINMENT GAUGE */
+        .goal-gauge { border-top-color: #008000 !important; background: #e6ffe6; }
+        .gauge-val { color: #008000 !important; }
+
+        .layout-split { display: flex; flex-wrap: wrap; gap: 40px; }
+        .chart-area { flex: 1; min-width: 300px; max-width: 400px; margin: 0 auto; }
+        .table-area { flex: 1; min-width: 300px; }
+
+        .prod-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        .prod-table th { text-align: left; border-bottom: 2px solid #d9e2ec; padding: 10px; color: #486581; }
+        .prod-table td { padding: 12px 10px; border-bottom: 1px solid #f0f4f8; }
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .badge-sip { background: #d3f9d8; color: #2b8a3e; }
+        .badge-lump { background: #fff3bf; color: #f08c00; }
+        .badge-tax { background: #e3f2fd; color: #1864ab; }
+        .badge-existing { background: #f0f4f8; color: #334e68; }
+
+
+        /* --- MARKET BACKGROUND --- */
+        .market-background { background: #e3f8fa; border-left: 5px solid #014d4e; padding: 20px; border-radius: 10px; margin-bottom: 30px; }
+        .market-background h3 { color: #014d4e; margin-top: 0; }
+        .market-background ul { margin-left: 20px; padding-left: 0; font-size: 14px; }
+        .market-background li { margin-bottom: 5px; }
+
+        /* --- COPYRIGHT --- */
+        .footer-copyright { text-align: center; font-size: 12px; color: #627d98; margin-top: 40px; padding-top: 20px; border-top: 1px dashed #d9e2ec; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Advanced Advisory Engine</h1>
+
+    <div class="section-box active" id="section1">
+        <div class="section-header" onclick="toggleAccordion('section1')">
+            1. Client Contact Information 📞
+            <span class="icon">▶</span>
+        </div>
+        <div class="accordion-content" style="display: block;">
+            <div class="input-grid contact-grid">
+                <div class="input-group">
+                    <label>Client Name</label>
+                    <input type="text" id="clientName" placeholder="Client Name (Required)" value="Avadhesh Tiwari">
+                </div>
+                <div class="input-group">
+                    <label>Mobile Number (Include 91)</label>
+                    <input type="number" id="mobileNumber" placeholder="91XXXXXXXXXX (Required)">
+                </div>
+                <div class="input-group">
+                    <label>Email ID</label>
+                    <input type="email" id="emailId" placeholder="client@email.com (Optional)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-box" id="section2">
+        <div class="section-header" onclick="toggleAccordion('section2')">
+            2. Goal & Financial Inputs 🎯
+            <span class="icon">▶</span>
+        </div>
+        <div class="accordion-content">
+            <div class="input-grid">
+                <div class="input-group">
+                    <label>Goal Type</label>
+                    <select id="goalName">
+                        <option value="Retirement">Retirement Planning</option>
+                        <option value="Education">Child Education</option>
+                        <option value="House">Buying a House</option>
+                        <option value="Wealth">General Wealth Creation</option>
+                        <option value="ShortTerm">Short Term Purchase</option>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label>Target Amount (Today's Cost)</label>
+                    <input type="number" id="currentCost" placeholder="e.g. 5000000">
+                </div>
+                <div class="input-group">
+                    <label>Years to Goal</label>
+                    <input type="number" id="years" placeholder="e.g. 10">
+                </div>
+                
+                <div class="input-group">
+                    <label>Lump Sum Available (NEW ₹)</label>
+                    <input type="number" id="lumpSum" placeholder="e.g. 500000">
+                </div>
+                <div class="input-group">
+                    <label>Max Affordable Monthly SIP (NEW ₹)</label>
+                    <input type="number" id="affordableSIP" placeholder="e.g. 5000 (Required)">
+                </div>
+                <div class="input-group">
+                    <label>Annual SIP Step-up Rate (%)</label>
+                    <input type="number" id="stepUpRate" placeholder="e.g. 5 (Recommended)">
+                    <div class="jargon-note">
+                        **What is Step-up SIP?** It means you will *increase your monthly SIP amount by this percentage every year*. This helps you hit bigger goals with a smaller starting investment.
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>Existing Investment Value (₹)</label>
+                    <input type="number" id="existingInvestment" placeholder="e.g. 200000 (Current Savings)">
+                </div>
+                <div class="input-group">
+                    <label>Existing Portfolio Allocation (Equity %)</label>
+                    <input type="number" id="existingEquityPercent" placeholder="e.g. 70 (Enter 0-100)">
+                </div>
+                <div class="input-group">
+                    <label>Adjusted Strategy Return (%)</label>
+                    <input type="number" id="strategyReturn" placeholder="e.g. 12 (Override Estimated Return)">
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="section-box" id="section3">
+        <div class="section-header" onclick="toggleAccordion('section3')">
+            3. Formal Risk Assessment & Compliance 🛡️
+            <span class="icon">▶</span>
+        </div>
+        <div class="accordion-content">
+            <div class="input-grid" style="grid-template-columns: 1fr 1fr;">
+                <div class="risk-question">
+                    <label>Q1: How would you react if your portfolio dropped by 30% in one year?</label>
+                    <div class="risk-options">
+                        <label><input type="radio" name="riskQ1" value="1" required> Panic, sell everything immediately, and seek safety.</label>
+                        <label><input type="radio" name="riskQ1" value="3"> Worry, but only sell the riskiest assets to reduce exposure.</label>
+                        <label><input type="radio" name="riskQ1" value="5"> View it as a buying opportunity to add more capital.</label>
+                    </div>
+                </div>
+                <div class="risk-question">
+                    <label>Q2: What is your primary investment goal?</label>
+                    <div class="risk-options">
+                        <label><input type="radio" name="riskQ2" value="1" required> Preserve initial capital, prioritizing safety (e.g., FDs).</label>
+                        <label><input type="radio" name="riskQ2" value="3"> Achieve steady, moderate long-term growth (e.g., Hybrid Funds).</label>
+                        <label><input type="radio" name="riskQ2" value="5"> Maximize returns, accepting high short-term volatility (e.g., Equity/Small Cap).</label>
+                    </div>
+                </div>
+                <div class="risk-question">
+                    <label>Q3: What is the primary source of funding for this SIP/Lump Sum?</label>
+                    <div class="risk-options">
+                        <label><input type="radio" name="riskQ3" value="1" required> Emergency Fund / Needs to be accessed within 3 years.</label>
+                        <label><input type="radio" name="riskQ3" value="3"> Monthly savings; not needed for 5-7 years.</label>
+                        <label><input type="radio" name="riskQ3" value="5"> Surplus income; not needed for 10+ years.</label>
+                    </div>
+                </div>
+                <div class="risk-question">
+                    <label>Q4: How experienced are you in investing (other than FDs/Insurance)?</label>
+                    <div class="risk-options">
+                        <label><input type="radio" name="riskQ4" value="1" required> New to markets; zero experience with mutual funds/stocks.</label>
+                        <label><input type="radio" name="riskQ4" value="3"> Some experience; invested in mutual funds for 3-5 years.</label>
+                        <label><input type="radio" name="riskQ4" value="5"> Expert; actively managing direct equity or F&O.</label>
+                    </div>
+                </div>
+                <div class="risk-question">
+                    <label>Q5: Your Annual Income vs. Annual Investment contribution?</label>
+                    <div class="risk-options">
+                        <label><input type="radio" name="riskQ5" value="1" required> Investment is a struggle; large losses would severely impact lifestyle.</label>
+                        <label><input type="radio" name="riskQ5" value="3"> Comfortable investment; losses would hurt but not change lifestyle.</label>
+                        <label><input type="radio" name="riskQ5" value="5"> Insignificant investment to net worth; can absorb high volatility.</label>
+                    </div>
+                </div>
+                <div class="input-group" style="grid-column: span 2; display:flex; justify-content:flex-end;">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="taxSaver">
+                        <label for="taxSaver" class="checkbox-label" style="font-weight:700;">Include Tax Saving (80C) in SIP?</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        
+    <button class="btn-generate" onclick="generatePlan()">Generate Smart Plan 🚀</button>
+
+
+    <div id="resultSection">
+        
+        <div class="market-background">
+            <h3>📈 Current Global Market Background</h3>
+            <p>Investment strategies are framed against the following high-level market conditions:</p>
+            <ul>
+                <li>**Global Growth:** Steady but moderate growth (approx. 3.2% in 2024-25), with the balance of risks tilted to the downside due to policy uncertainty.</li>
+                <li>**Interest Rates:** Central banks are cautiously easing policy amid disinflation, but long-term rates remain under pressure from high global government debt.</li>
+                <li>**Key Themes:** Sector-specific growth is being driven by **Artificial Intelligence (AI)** and continued resilience in US equity markets. Active risk management is essential.</li>
+            </ul>
+        </div>
+
+        <div class="dashboard-header">
+            <div class="metric-card" style="border-top-color:#d32f2f;">
+                <span class="metric-lbl">Inflation Adjusted Goal</span>
+                <span class="metric-val" id="futureVal">₹ 0</span>
+                <span style="font-size:11px; color:#666;">(Target cost after <span id="yrLabel">0</span> yrs)</span>
+            </div>
+            <div class="metric-card" style="border-top-color:#1864ab;">
+                <span class="metric-lbl">Total Lump Sum Potential (FV)</span>
+                <span class="metric-val" id="totalLumpSumFV">₹ 0</span>
+                <span style="font-size:11px; color:#666;">Existing + New Lump Sum Value</span>
+            </div>
+            <div class="metric-card" style="border-top-color:#d32f2f;">
+                <span class="metric-lbl">INITIAL Required SIP (Plan A)</span>
+                <span class="metric-val" id="sipReq">₹ 0</span>
+                <span style="font-size:11px; color:#666;">To bridge the remaining gap (With <span id="stepUpRateLabel">0</span>% Step-up)</span>
+            </div>
+             <div class="metric-card goal-gauge">
+                <span class="metric-lbl">Goal Attainment Ratio (Plan B)</span>
+                <span class="metric-val gauge-val" id="goalAttainment">0%</span>
+                <span style="font-size:11px; color:#666;">Achievable corpus: ₹<span id="affordableFv">0</span></span>
+            </div>
+        </div>
+
+        <div class="layout-split">
+            <div class="chart-area">
+                <h4 style="text-align:center; margin:0 0 10px 0;">Asset Allocation (Based on Affordable SIP) 
+
+[Image of a doughnut chart showing asset allocation percentages across different mutual fund categories like Small Cap, Mid Cap, and Focus Ideas]
+</h4>
+                <canvas id="allocChart"></canvas>
+                
+                <div style="margin-top:40px;">
+                    <h4 style="text-align:center; margin:0 0 10px 0;">Benchmark Comparison</h4>
+                    <canvas id="inflationChart"></canvas>
+                </div>
+            </div>
+
+            <div class="table-area">
+                <h3>Recommended Portfolio (Plan B: Affordable SIP)</h3>
+                <p style="font-size:13px; color:#555;">
+                    Risk Profile: **<span id="finalRiskProfile">--</span>** (Score: <span id="finalRiskScore">0</span>/25).
+                    Return Rate Used: <strong><span id="finalReturnRate">--</span>%</strong>
+                    <span id="taxNote" style="color:green; font-weight:bold; display:none;">Includes ELSS for Tax Saving.</span>
+                </p>
+                
+                <table class="prod-table">
+                    <thead>
+                        <tr>
+                            <th>Product / Fund Category</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Projected Return (FV)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prodTable"></tbody>
+                </table>
+
+                <div style="margin-top:20px; background:#fff3cd; padding:10px; border-radius:5px; font-size:12px; color:#856404;">
+                    <strong>⚠️ Compliance:</strong> Investments are subject to market risks. Returns are not guaranteed. The above allocation is based on your **Affordable Monthly SIP** (Plan B) and the **Risk Score** determined above.
+                    <p id="minReqs" style="margin:5px 0 0 0;">Min Requirements: </p>
+                </div>
+
+                <div class="action-buttons-grid">
+                    <button class="btn-action btn-whatsapp" onclick="sharePlan('whatsapp')">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.001.572 2.135.882 3.294.882 3.182 0 5.768-2.587 5.768-5.766.001-3.181-2.587-5.765-5.768-5.765zm6.516 10.932l-.46.331c-.818.59-1.921.942-3.167.942-3.791 0-6.874-3.082-6.874-6.874.001-3.79 3.085-6.873 6.876-6.873 3.79 0 6.874 3.082 6.874 6.873 0 1.956-.848 3.737-2.222 5.009l-.337.376.657 2.453-2.347-.615v.378zm5.453-12.104l-26 26h26v-26z"/></svg>
+                        Share Summary via WhatsApp
+                    </button>
+                    <button class="btn-action btn-email" onclick="sharePlan('email')">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6zm-2 0l-8 5-8-5h16zm0 12H4V8l8 5 8-5v10z"/></svg>
+                        Share Summary via Email
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div style="margin-top:50px;">
+            <h3 style="text-align:center;">Projected Investment Growth Over Time 📈 (Plan B: Affordable SIP)</h3>
+            <canvas id="growthChart"></canvas>
+        </div>
+        
+    </div>
+</div>
+
+<div class="footer-copyright">
+    <hr>
+    &copy; 2025 Avadhesh Tiwari. All Rights Reserved. This Financial Planning Tool, including its underlying logic and code structure, is protected by copyright. Unauthorized reproduction or distribution is prohibited.
+</div>
+<script>
+    let allocChartInstance = null;
+    let inflationChartInstance = null;
+    let growthChartInstance = null;
+
+    let lastGeneratedData = {};
+
+    // Practical minimum SIP threshold for most mutual funds
+    const MIN_SIP_THRESHOLD = 500; 
+    
+    // Funds that require a fixed, higher commitment or are sensitive to small amounts
+    const HIGH_CONVICTION_FUNDS = ["StratX / Direct Equity", "Small Cap MF", "Mid Cap MF"]; 
+
+    // --- ACCORDION FUNCTIONALITY (NEW) ---
+    function toggleAccordion(sectionId) {
+        const section = document.getElementById(sectionId);
+        const content = section.querySelector('.accordion-content');
+        const icon = section.querySelector('.icon');
+        
+        // Close all other sections
+        document.querySelectorAll('.section-box').forEach(box => {
+            if (box.id !== sectionId) {
+                box.classList.remove('active');
+                box.querySelector('.accordion-content').style.display = 'none';
+                box.querySelector('.icon').style.transform = 'rotate(0deg)';
+            }
+        });
+        
+        // Toggle the clicked section
+        if (section.classList.contains('active')) {
+            section.classList.remove('active');
+            content.style.display = 'none';
+            icon.style.transform = 'rotate(0deg)';
+        } else {
+            section.classList.add('active');
+            content.style.display = 'block';
+            icon.style.transform = 'rotate(90deg)';
+        }
+    }
+
+
+    // --- Fund-Specific Estimated Annual Return Rates (r) ---
+    function getFundRate(name) {
+        switch (name) {
+            case "StratX / Direct Equity": return 15.0; 
+            case "Small Cap MF": return 14.0; 
+            case "Mid Cap MF": return 13.0;
+            case "IMP / Large Cap MF":
+            case "Flexi Cap MF":
+            case "Large & Mid Cap": return 12.0; 
+            case "Focus Ideas (SIP)": return 11.0;
+            case "Multi-Asset MF":
+            case "Hybrid Equity Fund": return 10.0; 
+            case "Balanced Advantage":
+            case "ELSS Tax Saver": return 9.0;
+            case "Hybrid Conservative": return 8.0; 
+            case "Debt Fund (Income)": return 7.0; 
+            case "Debt Fund (Conservative)":
+            case "Liquid Funds":
+            case "Arbitrage Fund": return 6.0; 
+            case "Corporate FD/NCD": return 7.5;
+            default: return 10.0; 
+        }
+    }
+    
+    // --- ADVANCED CALCULATION: Future Value of Increasing Annuity (Stepped-Up SIP) ---
+    function fvSteppedSIP(P, r_annual, g_annual, years) {
+        const r = r_annual; 
+        const g = g_annual; 
+        const n = years;    
+        let FV = 0;
+
+        if (r === g) {
+            FV = P * 12 * n * Math.pow((1 + r), n);
+        } else {
+            const factor = (Math.pow((1 + r), n) - Math.pow((1 + g), n)) / (r - g);
+            FV = P * 12 * (1 + r) * factor;
+        }
+        
+        return FV;
+    }
+    
+    // --- ADVANCED CALCULATION: Present Value (Required SIP) of Increasing Annuity ---
+    function requiredSteppedSIP(FV_Goal, r_annual, g_annual, years) {
+        const r = r_annual; 
+        const g = g_annual;
+        const n = years;
+
+        let PV_Factor = 0;
+
+        if (r === g) {
+            PV_Factor = 12 * n * Math.pow((1 + r), n);
+        } else {
+            const factor = (Math.pow((1 + r), n) - Math.pow((1 + g), n)) / (r - g);
+            PV_Factor = 12 * (1 + r) * factor;
+        }
+
+        if (PV_Factor === 0) return 0;
+        
+        return FV_Goal / PV_Factor; 
+    }
+
+    // --- FUNCTION: CALCULATE RISK SCORE AND PROFILE ---
+    function calculateRiskProfile() {
+        // Retrieve values, ensuring they are valid numbers
+        const q1 = parseInt(document.querySelector('input[name="riskQ1"]:checked')?.value) || 0;
+        const q2 = parseInt(document.querySelector('input[name="riskQ2"]:checked')?.value) || 0;
+        const q3 = parseInt(document.querySelector('input[name="riskQ3"]:checked')?.value) || 0;
+        const q4 = parseInt(document.querySelector('input[name="riskQ4"]:checked')?.value) || 0;
+        const q5 = parseInt(document.querySelector('input[name="riskQ5"]:checked')?.value) || 0;
+
+        const totalScore = q1 + q2 + q3 + q4 + q5;
+        let profile = "N/A (Please Complete Assessment)";
+
+        // Max Score is 25 (5 questions * 5 points each)
+        if (totalScore > 0) {
+            if (totalScore >= 18) {
+                profile = "Aggressive";
+            } else if (totalScore >= 12) {
+                profile = "Moderate";
+            } else {
+                profile = "Conservative";
+            }
+        }
+        
+        return { score: totalScore, profile: profile };
+    }
+
+
+    function generatePlan() {
+        // --- 1. INPUTS & VALIDATION ---
+        const clientName = document.getElementById('clientName').value;
+        const mobileNumber = document.getElementById('mobileNumber').value;
+
+        if (!clientName || mobileNumber.length !== 12 || isNaN(mobileNumber)) {
+            alert("Please enter Client Name and a valid Mobile Number (91XXXXXXXXXX) before generating the plan.");
+            return;
+        }
+        
+        const riskResult = calculateRiskProfile();
+        if (riskResult.score === 0) {
+            alert("Please complete the 5-question Formal Risk Assessment in Section 3.");
+            return;
+        }
+
+        const goalNameSelect = document.getElementById('goalName');
+        const goalName = goalNameSelect.options[goalNameSelect.selectedIndex].text; 
+        const currentCost = parseFloat(document.getElementById('currentCost').value) || 0;
+        const years = parseFloat(document.getElementById('years').value) || 0;
+        const lumpSum = parseFloat(document.getElementById('lumpSum').value) || 0;
+        const affordableSIP = parseFloat(document.getElementById('affordableSIP').value) || 0; 
+        
+        const stepUpRate = parseFloat(document.getElementById('stepUpRate').value) / 100 || 0;
+        const existingInvestment = parseFloat(document.getElementById('existingInvestment').value) || 0;
+        const existingEquityPercent = parseFloat(document.getElementById('existingEquityPercent').value) || 0;
+        let customReturnRate = parseFloat(document.getElementById('strategyReturn').value);
+
+        const wantTaxSaver = document.getElementById('taxSaver').checked;
+
+        if(years === 0 || currentCost === 0 || affordableSIP < 100) { 
+            alert("Please ensure Goal Cost, Years, and Max Affordable Monthly SIP (min ₹100) are entered."); 
+            return; 
+        }
+
+        // --- 2. MATH & STRATEGY ---
+        const inflation = 0.06;
+        let riskProfile = riskResult.profile;
+        
+        // Determine estimated return based on CALCULATED Risk Profile
+        let estimatedReturnRate;
+        if (riskProfile === "Aggressive") estimatedReturnRate = 12;
+        else if (riskProfile === "Moderate") estimatedReturnRate = 10;
+        else estimatedReturnRate = 7;
+
+        let finalReturnRate = (customReturnRate > 0) ? customReturnRate : estimatedReturnRate;
+        const r = finalReturnRate / 100;
+        const r_monthly = r / 12;
+        const n_months = years * 12;
+
+        // Existing Investment Rate Calculation
+        const existingEquityRate = 0.12; 
+        const existingDebtRate = 0.06;    
+        const existingRate = (existingEquityPercent / 100 * existingEquityRate) + ((100 - existingEquityPercent) / 100 * existingDebtRate);
+        
+        const futureValue = currentCost * Math.pow((1 + inflation), years);
+
+        // --- LUMP SUMS FV ---
+        const lumpSumFV = lumpSum * Math.pow((1 + r_monthly), n_months);
+        const existingFV = existingInvestment * Math.pow((1 + existingRate), years);
+        const totalLumpSumFV = lumpSumFV + existingFV;
+        
+        // --- PLAN A CALCULATION (REQUIRED INITIAL STEP-UP SIP) ---
+        let gap = futureValue - totalLumpSumFV;
+        if(gap < 0) gap = 0;
+
+        let requiredSIP = 0;
+        if (gap > 0) {
+            requiredSIP = requiredSteppedSIP(gap, r, stepUpRate, years);
+        }
+        
+        // --- PLAN B CALCULATION (AFFORDABLE OUTCOME) ---
+        const affordableSIP_FV = fvSteppedSIP(affordableSIP, r, stepUpRate, years);
+        const affordableFutureValue = totalLumpSumFV + affordableSIP_FV;
+        
+        // --- GOAL ATTAINMENT GAUGE CALCULATION ---
+        let goalAttainmentRatio = (affordableFutureValue / futureValue) * 100;
+        if (goalAttainmentRatio > 100) goalAttainmentRatio = 100;
+        
+        let sipForAllocation = affordableSIP;
+
+        // --- 3. PRODUCT ALLOCATION (Based on Risk Score) ---
+        let products = [];
+        let sipProducts = [];
+        const isShortTerm = years < 3; 
+
+        if (isShortTerm) {
+             products = [
+                {name: "Liquid Funds", type: "Debt", share: 0.5, source: "sip"},
+                {name: "Arbitrage Fund", type: "Debt", share: 0.3, source: "sip"},
+                {name: "Corporate FD/NCD", type: "LumpSum", share: 0.2, source: "lump"}
+            ];
+            document.getElementById('minReqs').innerText = "Short term goal (< 3 years): Low-volatility/Debt-focused allocation suggested.";
+            sipProducts = products.filter(p => p.source === 'sip');
+
+        } else {
+            // Lump Sum Allocation based on Risk Score
+            if (lumpSum > 0) {
+                if (riskProfile === "Aggressive") {
+                    products.push({name: "StratX / Direct Equity", type: "LumpSum", share: 0.5, source: "lump"});
+                    products.push({name: "Multi-Asset MF", type: "LumpSum", share: 0.5, source: "lump"});
+                } else if (riskProfile === "Moderate") {
+                    products.push({name: "IMP / Large Cap MF", type: "LumpSum", share: 0.6, source: "lump"});
+                    products.push({name: "Hybrid Equity Fund", type: "LumpSum", share: 0.4, source: "lump"});
+                } else { 
+                    products.push({name: "Debt Fund (Conservative)", type: "LumpSum", share: 0.7, source: "lump"});
+                    products.push({name: "Balanced Advantage", type: "LumpSum", share: "0.3", source: "lump"});
+                }
+            }
+            
+            // Existing Investment as a line item
+            if (existingInvestment > 0) {
+                 products.push({
+                    name: `Existing Assets (${existingEquityPercent}% Equity)`, 
+                    type: "Existing", 
+                    share: 1.0, 
+                    amount: existingInvestment,
+                    source: "existing"
+                });
+            }
+
+            // SIP Allocation based on Risk Score
+            if (riskProfile === "Aggressive") {
+                sipProducts = [{name: "Small Cap MF", share: 0.4},{name: "Mid Cap MF", share: 0.4},{name: "Focus Ideas (SIP)", share: 0.2}];
+            } else if (riskProfile === "Moderate") {
+                sipProducts = [{name: "Flexi Cap MF", share: 0.5},{name: "Large & Mid Cap", share: 0.3},{name: "Balanced Advantage", share: 0.2}];
+            } else { 
+                 sipProducts = [{name: "Debt Fund (Income)", share: 0.6},{name: "Hybrid Conservative", share: 0.4}];
+            }
+
+            // Tax Saver Logic (remains the same)
+            if (wantTaxSaver) {
+                sipProducts.push({name: "ELSS Tax Saver", share: 0.2, isTax: true});
+                for (let p of sipProducts) {
+                    if(!p.isTax) { p.share = p.share * 0.8; }
+                }
+                document.getElementById('taxNote').style.display = "inline";
+            } else {
+                document.getElementById('taxNote').style.display = "none";
+            }
+             document.getElementById('minReqs').innerText = "";
+        }
+        
+        // Normalize SIP shares
+        let sipShareSum = sipProducts.reduce((sum, p) => sum + p.share, 0);
+        if (sipShareSum > 0 && Math.abs(sipShareSum - 1.0) > 1e-6) {
+            sipProducts.forEach(p => p.share = p.share / sipShareSum);
+        }
+
+        // --- 4. APPLY MINIMUM THRESHOLD FIX (SIP RE-ALLOCATION) ---
+        let finalProducts = [];
+        let reallocatedAmount = 0;
+        
+        let initialSipAllocation = sipProducts.map(p => ({
+            ...p,
+            calculatedSip: sipForAllocation * p.share
+        }));
+
+        let sufficientSipProducts = initialSipAllocation.filter(p => p.calculatedSip >= MIN_SIP_THRESHOLD);
+        let smallSipProducts = initialSipAllocation.filter(p => p.calculatedSip < MIN_SIP_THRESHOLD);
+        
+        // 4a. Collect the amount from small SIPs
+        reallocatedAmount = smallSipProducts.reduce((sum, p) => sum + p.calculatedSip, 0);
+
+        // 4b. Distribute the reallocated amount among the sufficient SIP products
+        if (sufficientSipProducts.length > 0) {
+            const redistributionShare = reallocatedAmount / sufficientSipProducts.length;
+
+            sufficientSipProducts.forEach(p => {
+                p.calculatedSip += redistributionShare;
+                finalProducts.push({
+                    name: p.name, 
+                    type: p.isTax ? "80C Tax Saver" : "SIP", 
+                    amount: p.calculatedSip,
+                    source: "sip"
+                });
+            });
+            // If only one product remains and it's less than MIN_SIP_THRESHOLD, it must be the only line item.
+        } else if (reallocatedAmount > 0) {
+            // Edge Case: All allocated SIPs were below MIN_SIP_THRESHOLD. Aggregate into the most moderate option.
+            if (reallocatedAmount > MIN_SIP_THRESHOLD / 2) { 
+                finalProducts.push({
+                    name: "Flexi Cap MF", 
+                    type: "SIP", 
+                    amount: reallocatedAmount,
+                    source: "sip"
+                });
+            }
+        }
+        
+        // Add Lump Sum and Existing items to the final list
+        products.filter(p => p.source === 'lump').forEach(p => finalProducts.push(p));
+        products.filter(p => p.source === 'existing').forEach(p => finalProducts.push(p));
+        
+        // Final clean up (only show SIPs > a token amount)
+        finalProducts = finalProducts.filter(p => p.source !== 'sip' || p.amount >= 10);
+        
+        // --- 5. RENDER UI & STORE DATA ---
+        document.getElementById('resultSection').style.display = 'block';
+        
+        document.getElementById('futureVal').innerText = "₹ " + Math.round(futureValue).toLocaleString('en-IN');
+        document.getElementById('sipReq').innerText = "₹ " + Math.round(requiredSIP).toLocaleString('en-IN'); 
+        document.getElementById('affordableFv').innerText = Math.round(affordableFutureValue).toLocaleString('en-IN');
+        document.getElementById('totalLumpSumFV').innerText = "₹ " + Math.round(totalLumpSumFV).toLocaleString('en-IN');
+        
+        document.getElementById('yrLabel').innerText = years;
+        // NEW RISK OUTPUTS
+        document.getElementById('finalRiskProfile').innerText = riskProfile;
+        document.getElementById('finalRiskScore').innerText = riskResult.score;
+        
+        document.getElementById('finalReturnRate').innerText = finalReturnRate.toFixed(1);
+        document.getElementById('stepUpRateLabel').innerText = (stepUpRate * 100).toFixed(0);
+        document.getElementById('goalAttainment').innerText = goalAttainmentRatio.toFixed(1) + "%";
+        
+        // Calculate the total SIP used after reallocation for display in the table header
+        const finalSipUsed = finalProducts.filter(p => p.source === 'sip').reduce((sum, p) => sum + p.amount, 0);
+
+        // Render table and charts 
+        renderProductTable(finalProducts, finalSipUsed, lumpSum, years, existingRate, 'prodTable', r, stepUpRate); 
+        renderCharts(finalProducts, finalReturnRate, years, lumpSum, affordableSIP, futureValue, existingRate, stepUpRate);
+
+        // Store data for the sharing prompt
+        lastGeneratedData = {
+            clientName, mobileNumber: document.getElementById('mobileNumber').value,
+            emailId: document.getElementById('emailId').value, goalName,
+            sip: Math.round(finalSipUsed).toLocaleString('en-IN'), 
+            requiredSIP: Math.round(requiredSIP).toLocaleString('en-IN'), 
+            affordableFV: Math.round(affordableFutureValue).toLocaleString('en-IN'), 
+            lumpSum: Math.round(lumpSum).toLocaleString('en-IN'),
+            existingInvestment: Math.round(existingInvestment).toLocaleString('en-IN'),
+            futureValue: Math.round(futureValue).toLocaleString('en-IN'),
+            stepUpRate: (stepUpRate * 100).toFixed(0)
+        };
+    }
+    
+    // RENDER FUNCTIONS (Slightly modified to use finalSipUsed)
+    function renderProductTable(products, sipUsed, lumpSum, years, existingRate, tableId, r_strategy, g_stepup) {
+        const tbody = document.getElementById(tableId);
+        tbody.innerHTML = "";
+        
+        const sipItems = products.filter(p => p.source === 'sip');
+        const lumpItems = products.filter(p => p.source === 'lump');
+        const existingItems = products.filter(p => p.source === 'existing');
+
+        // FV Calculation Helper
+        const calculateFV = (p, lumpSumValue, years, isSIP, existingRate, r_strategy, g_stepup) => {
+            const fundName = p.name;
+            let r_annual = 0;
+            let initial_amount = 0;
+            let monthly_amount = 0;
+
+            if (p.source === "existing") {
+                r_annual = existingRate; 
+                initial_amount = p.amount;
+            } else {
+                r_annual = getFundRate(fundName) / 100;
+                if (isSIP) {
+                    monthly_amount = p.amount;
+                } else {
+                    initial_amount = lumpSumValue * p.share;
+                }
+            }
+
+            let fv = 0;
+            
+            if (p.source === "sip" && monthly_amount > 0) {
+                fv = fvSteppedSIP(monthly_amount, r_annual, g_stepup, years);
+            } 
+            
+            if (p.source === "lump" || p.source === "existing") {
+                fv += initial_amount * Math.pow((1 + r_annual), years);
+            }
+            
+            return Math.round(fv).toLocaleString('en-IN');
+        };
+
+
+        const renderRow = (p) => {
+            let amount = 0;
+            let displayAmt = "";
+            let badgeClass = "";
+            let isSIP = p.source === "sip";
+            
+            let rateToDisplay = 0;
+
+            if(p.source === "existing") {
+                amount = p.amount;
+                displayAmt = "₹ " + amount.toLocaleString('en-IN') + " (Current Value)";
+                badgeClass = "badge-existing";
+                rateToDisplay = (existingRate * 100).toFixed(1);
+            } else if(isSIP) {
+                amount = p.amount;
+                displayAmt = "₹ " + Math.round(amount).toLocaleString('en-IN') + " / mo";
+                badgeClass = p.type.includes("80C") ? "badge-tax" : "badge-sip";
+                rateToDisplay = getFundRate(p.name).toFixed(1);
+            } else { // New Lump Sum
+                amount = lumpSum * p.share;
+                displayAmt = "₹ " + Math.round(amount).toLocaleString('en-IN') + " (One-time)";
+                badgeClass = "badge-lump";
+                rateToDisplay = getFundRate(p.name).toFixed(1);
+            }
+            
+            const projectedFV = calculateFV(p, lumpSum, years, isSIP, existingRate, r_strategy, g_stepup);
+            
+            return `
+                <tr>
+                    <td>${p.name} <span style="font-size:10px; color:#014d4e;">(${rateToDisplay}%)</span></td>
+                    <td><span class="badge ${badgeClass}">${p.type}</span></td>
+                    <td style="font-weight:bold;">${displayAmt}</td>
+                    <td style="font-weight:bold; color:#008000;">₹ ${projectedFV}</td>
+                </tr>
+            `;
+        };
+        
+        // Render Existing Items First
+        if (existingItems.length > 0) {
+             tbody.innerHTML += `
+                <tr style="background:#f0f4f8;">
+                    <td colspan="4" style="font-weight:bold; color:#334e68;">EXISTING INVESTMENTS (₹ ${existingItems[0].amount.toLocaleString('en-IN')})</td>
+                </tr>
+            `;
+            existingItems.forEach(p => tbody.innerHTML += renderRow(p));
+        }
+
+        // Render New Lump Sum Items Second
+        if (lumpItems.length > 0 && lumpSum > 0) {
+             tbody.innerHTML += `
+                <tr style="background:#f9f9e0;">
+                    <td colspan="4" style="font-weight:bold; color:#f08c00;">NEW LUMP SUM DEPLOYMENT (₹ ${lumpSum.toLocaleString('en-IN')})</td>
+                </tr>
+            `;
+            lumpItems.forEach(p => tbody.innerHTML += renderRow(p));
+        }
+
+        // Render SIP Items Last
+        if (sipItems.length > 0 && sipUsed > 0) {
+             tbody.innerHTML += `
+                <tr style="background:#e0f9e0;">
+                    <td colspan="4" style="font-weight:bold; color:#2b8a3e;">MONTHLY SIP (Initial Total: ₹ ${Math.round(sipUsed).toLocaleString('en-IN')} + ${g_stepup*100}% Step-up)</td>
+                </tr>
+            `;
+            sipItems.forEach(p => tbody.innerHTML += renderRow(p));
+        }
+    }
+
+    function renderCharts(products, finalReturnRate, years, lumpSum, affordableSIP, futureValue, existingRate, stepUpRate) {
+        // Asset Allocation Chart (Logic remains the same)
+        const ctxAlloc = document.getElementById('allocChart').getContext('2d');
+        if(allocChartInstance) allocChartInstance.destroy();
+        let chartProducts = products.filter(p => p.source === 'sip' && p.amount > 0); 
+        let labels = chartProducts.map(p => p.name); 
+        
+        const totalAllocatedSIP = chartProducts.reduce((sum, p) => sum + p.amount, 0);
+        let chartData = chartProducts.map(p => (p.amount / totalAllocatedSIP) * 100);
+
+        allocChartInstance = new Chart(ctxAlloc, { 
+            type: 'doughnut', 
+            data: { labels, datasets: [{ data: chartData, backgroundColor: ['#014d4e', '#2cb1bc', '#627d98', '#ffec99', '#d3f9d8', '#ffc0cb'], borderWidth: 0 }] }, 
+            options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } } } 
+        });
+
+        // Benchmark Comparison Chart (Logic remains the same)
+        const ctxInf = document.getElementById('inflationChart').getContext('2d');
+        if(inflationChartInstance) inflationChartInstance.destroy();
+        inflationChartInstance = new Chart(ctxInf, { 
+            type: 'bar', 
+            data: { 
+                labels: ['Avg Inflation (6%)', 'Bank FD (7%)', `Your Strategy (${finalReturnRate}%)`], 
+                datasets: [{ 
+                    label: 'Annual Return %', 
+                    data: [6, 7, finalReturnRate], 
+                    backgroundColor: ['#e0e0e0', '#ffec99', '#2b8a3e'], 
+                    borderRadius: 5 
+                }] 
+            }, 
+            options: { 
+                scales: { y: { beginAtZero: true, max: Math.max(finalReturnRate, 12.5) } }, 
+                plugins: { legend: { display: false } } 
+            } 
+        });
+
+        // Investment Growth Chart (Logic remains the same)
+        const ctxGrowth = document.getElementById('growthChart').getContext('2d');
+        if(growthChartInstance) growthChartInstance.destroy();
+        let growthLabels = Array.from({length: years + 1}, (_, i) => `Year ${i}`);
+        
+        const existingInvestment = parseFloat(document.getElementById('existingInvestment').value) || 0;
+        const r_annual = finalReturnRate / 100;
+        const g_annual = stepUpRate;
+        
+        let investedSeries = [lumpSum + existingInvestment];
+        let marketValueSeries = [lumpSum + existingInvestment];
+        let goalSeries = [futureValue / Math.pow((1 + 0.06), years)];
+
+        for (let y = 1; y <= years; y++) {
+            // Invested (Book Value) calculation: Lump Sum + Existing + Total SIP contribution
+            let totalSipInvested = 0;
+            for (let i = 0; i < y; i++) {
+                totalSipInvested += affordableSIP * 12 * Math.pow((1 + g_annual), i);
+            }
+            investedSeries.push(lumpSum + existingInvestment + totalSipInvested);
+            
+            let currentMV = 0;
+            // FV of NEW Lump Sum component
+            currentMV += lumpSum * Math.pow((1 + r_annual), y);
+            // FV of EXISTING Investments
+            currentMV += existingInvestment * Math.pow((1 + existingRate), y);
+            // FV of Affordable SIP component (using annual compounding approximation for chart)
+            currentMV += fvSteppedSIP(affordableSIP, r_annual, g_annual, y);
+            
+            marketValueSeries.push(Math.round(currentMV));
+            goalSeries.push(Math.round(futureValue / Math.pow((1 + 0.06), years - y)));
+        }
+
+        growthChartInstance = new Chart(ctxGrowth, {
+            type: 'line',
+            data: { labels: growthLabels, datasets: [{ label: 'Total Investment (Existing + New)', data: investedSeries, borderColor: '#2cb1bc', tension: 0.1, fill: false, pointRadius: 3 }, { label: 'Projected Market Value (MV)', data: marketValueSeries, borderColor: '#014d4e', tension: 0.1, fill: true, backgroundColor: 'rgba(1, 77, 78, 0.1)', pointRadius: 4 }, { label: 'Inflation Adjusted Goal Value', data: goalSeries, borderColor: '#d32f2f', borderDash: [5, 5], tension: 0.1, fill: false, pointRadius: 2 }] },
+            options: { scales: { y: { beginAtZero: true, title: { display: true, text: 'Amount (₹)' } }, x: { title: { display: true, text: 'Years' } } }, plugins: { tooltip: { callbacks: { label: (context) => context.dataset.label + ': ₹' + context.parsed.y.toLocaleString('en-IN') } } } }
+        });
+    }
+
+
+    // --- SHARE FUNCTION ---
+    function sharePlan(platform) {
+        if (!lastGeneratedData.clientName) {
+            alert("Please generate the plan before attempting to share.");
+            return;
+        }
+
+        const data = lastGeneratedData;
+        
+        const message = encodeURIComponent(`
+*Personalized Investment Plan Summary - ${data.goalName}*
+Hello ${data.clientName},
+
+Risk Profile: ${document.getElementById('finalRiskProfile').innerText} (Score: ${document.getElementById('finalRiskScore').innerText}/25)
+
+Target Goal Value: ₹ ${data.futureValue}
+---
+*Plan A: The Ideal Approach (Full Goal)*
+*Existing Savings:* ₹ ${data.existingInvestment}
+*Initial Required Monthly SIP (with ${data.stepUpRate}% Step-up):* ₹ ${data.requiredSIP}
+---
+*Plan B: Your Affordable Approach (Actionable)*
+New Lump Sum Invested: ₹ ${data.lumpSum} (Upfront)
+Initial Affordable Monthly SIP: ₹ ${data.sip} (with ${data.stepUpRate}% Step-up)
+Projected Outcome: ₹ ${data.affordableFV}
+
+*Key Insight:* Plan B is your actionable starting point, achieving ${((parseFloat(data.affordableFV.replace(/,/g, '')) / parseFloat(data.futureValue.replace(/,/g, ''))) * 100).toFixed(1)}% of your Goal. Plan A shows the net commitment needed.
+
+Regards,
+Avadhesh Tiwari
+        `.trim());
+
+        if (platform === 'whatsapp') {
+            if (data.mobileNumber && data.mobileNumber.length === 12) {
+                const whatsappURL = `https://wa.me/${data.mobileNumber}?text=${message}`;
+                window.open(whatsappURL, '_blank');
+            } else {
+                alert("Cannot share via WhatsApp: Please ensure the Mobile Number (91XXXXXXXXXX) is correctly entered in the input fields.");
+            }
+        } else if (platform === 'email') {
+            if (data.emailId && data.emailId.includes('@')) { 
+                const emailSubject = encodeURIComponent(`Your Personalized Investment Plan Summary for ${data.goalName}`);
+                const emailURL = `mailto:${data.emailId}?subject=${emailSubject}&body=${message}`;
+                window.location.href = emailURL;
+            } else {
+                alert("Cannot share via Email: Email ID is missing or invalid. Message text for manual sharing:\n\n" + decodeURIComponent(message));
+            }
+        }
+    }
+</script>
+</body>
+</html>
